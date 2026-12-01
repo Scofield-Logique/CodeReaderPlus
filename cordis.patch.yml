@@ -1,0 +1,9 @@
+- insert:
+    - id: dsh-pick-language
+      name: dsh-pick-language
+      config:
+        extensions:
+          - lua.txt
+        allCodeFiles: false
+        languages:
+          lua.txt: lua

@@ -1,0 +1,60 @@
+{
+  "name": "dsh-pick-language",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Choose the syntax-highlight language of a code file while previewing it in DeepSeek Harness (handles compound suffixes such as .lua.txt).",
+  "author": "Scofield-Logique",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Scofield-Logique/dsh-pick-language.git"
+  },
+  "homepage": "https://github.com/Scofield-Logique/dsh-pick-language#readme",
+  "bugs": {
+    "url": "https://github.com/Scofield-Logique/dsh-pick-language/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "dsh-bundle",
+    "syntax-highlight",
+    "language-picker",
+    "document-preview",
+    "lua"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "test",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+      ]
+    }
+  }
+}
