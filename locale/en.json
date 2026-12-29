@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Code Reader Plus",
+    "description": "Switch syntax highlighting as you read code in the document preview. The plugin highlights .lua.txt files as Lua by default and remembers your choice by file extension in this browser."
+  }
+}

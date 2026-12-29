@@ -3,40 +3,43 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Choose the syntax-highlight language of a code file while previewing it in DeepSeek Harness (handles compound suffixes such as .lua.txt).",
+  "description": "Read code in DeepSeek Harness with customizable syntax highlighting and support for compound file extensions such as .lua.txt.",
   "author": "Scofield-Logique",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Scofield-Logique/dsh-pick-language.git"
+    "url": "https://github.com/Scofield-Logique/CodeReaderPlus.git"
   },
-  "homepage": "https://github.com/Scofield-Logique/dsh-pick-language#readme",
+  "homepage": "https://github.com/Scofield-Logique/CodeReaderPlus#readme",
   "bugs": {
-    "url": "https://github.com/Scofield-Logique/dsh-pick-language/issues"
+    "url": "https://github.com/Scofield-Logique/CodeReaderPlus/issues"
   },
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",
     "dsh-bundle",
+    "code-reader",
     "syntax-highlight",
     "language-picker",
     "document-preview",
     "lua"
   ],
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "dsh": "^0.4.0-rc.1",
     "node": ">=22"
   },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "index.js",
     "client.js",
     "cordis.patch.yml",
     "icon.svg",
+    "locale/*.json",
     "test",
     "README.md",
     "CHANGELOG.md",

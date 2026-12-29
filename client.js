@@ -18,21 +18,6 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
 
-    let primitives = {}
-    try {
-      primitives = require('@deepseek-ai/dsh-client-ui-primitives') ?? {}
-    } catch (error) {
-      // The seed table always carries this module; a miss leaves the plain
-      // <pre> fallback below, which still lets the user pick a language.
-      console.warn('[dsh-pick-language] primitives unavailable:', error)
-    }
-    const CodeBlock = primitives.CodeBlock
-    const Menu = primitives.Menu
-    const languageForPath = primitives.languageForPath
-    const CODE_HIGHLIGHT_EXTENSIONS = Array.isArray(primitives.CODE_HIGHLIGHT_EXTENSIONS)
-      ? primitives.CODE_HIGHLIGHT_EXTENSIONS
-      : []
-
     /** Locale namespace owned by this plugin. */
     const NS = 'sidebarPickLanguage'
     /** Keyed-slot key and preview id: the body and the header control must share it. */
@@ -48,125 +33,88 @@ window.__ModuleLoader__.load({
 
     const DICTS = {
       zh: {
-        viewerTitle: '语法高亮预览',
+        viewerTitle: '代码阅读增强',
         pickerLabel: '选择语法高亮语言',
         memory: '按后缀记忆',
         auto: '自动（按文件后缀）',
         plain: '纯文本',
-        copy: '复制',
-        copied: '已复制',
-        codeLabel: '代码',
-        wrap: '自动换行',
-        nowrap: '不换行',
       },
       en: {
-        viewerTitle: 'Syntax highlight preview',
+        viewerTitle: 'Code Reader Plus',
         pickerLabel: 'Highlight language',
         memory: 'remembered per suffix',
         auto: 'Auto (by file suffix)',
         plain: 'Plain text',
-        copy: 'Copy',
-        copied: 'Copied',
-        codeLabel: 'Code',
-        wrap: 'Wrap',
-        nowrap: 'No wrap',
       },
     }
 
-    /**
-     * Highlight languages this picker offers, common ones first. Every id is a
-     * grammar name the client highlighter knows; an unknown id degrades to
-     * plain text instead of throwing.
-     */
     const LANGUAGES = [
-      ['lua', 'Lua'],
-      ['typescript', 'TypeScript / JavaScript'],
-      ['python', 'Python'],
-      ['json', 'JSON'],
-      ['shellscript', 'Shell / Bash'],
-      ['yaml', 'YAML'],
-      ['toml', 'TOML'],
-      ['markdown', 'Markdown'],
-      ['html', 'HTML'],
-      ['css', 'CSS'],
-      ['sql', 'SQL'],
-      ['c', 'C'],
-      ['cpp', 'C++'],
-      ['csharp', 'C#'],
-      ['java', 'Java'],
-      ['go', 'Go'],
-      ['rust', 'Rust'],
-      ['php', 'PHP'],
-      ['ruby', 'Ruby'],
-      ['kotlin', 'Kotlin'],
-      ['swift', 'Swift'],
-      ['xml', 'XML'],
-      ['ini', 'INI / Properties'],
-      ['diff', 'Diff'],
-      ['dotenv', 'dotenv'],
-      ['csv', 'CSV'],
-      ['log', 'Log'],
-      ['make', 'Makefile'],
-      ['cmake', 'CMake'],
-      ['hcl', 'HCL / Terraform'],
-      ['nix', 'Nix'],
-      ['proto', 'Protocol Buffers'],
-      ['graphql', 'GraphQL'],
-      ['bat', 'Batch'],
-      ['powershell', 'PowerShell'],
-      ['fish', 'Fish'],
-      ['rst', 'reStructuredText'],
-      ['latex', 'LaTeX'],
-      ['bibtex', 'BibTeX'],
-      ['asciidoc', 'AsciiDoc'],
-      ['r', 'R'],
-      ['julia', 'Julia'],
-      ['dart', 'Dart'],
-      ['scala', 'Scala'],
-      ['clojure', 'Clojure'],
-      ['erlang', 'Erlang'],
-      ['elixir', 'Elixir'],
-      ['haskell', 'Haskell'],
-      ['fsharp', 'F#'],
-      ['vb', 'Visual Basic'],
-      ['perl', 'Perl'],
-      ['verilog', 'Verilog'],
-      ['system-verilog', 'SystemVerilog'],
-      ['vue', 'Vue'],
-      ['svelte', 'Svelte'],
-      ['groovy', 'Groovy'],
-      ['mdx', 'MDX'],
-      ['scss', 'SCSS'],
-      ['less', 'Less'],
-      ['text', 'Plain text'],
-    ].map(([id, label]) => ({ id, label }))
+      ['lua', 'Lua', 'lua'],
+      ['typescript', 'TypeScript', 'ts', 'mts', 'cts'],
+      ['tsx', 'TSX', 'tsx'],
+      ['javascript', 'JavaScript', 'js', 'mjs', 'cjs'],
+      ['jsx', 'JSX', 'jsx'],
+      ['python', 'Python', 'py', 'pyw', 'pyi'],
+      ['json', 'JSON', 'json', 'jsonc', 'jsonl', 'ndjson', 'ipynb'],
+      ['http', 'HTTP', 'http'],
+      ['shellscript', 'Shell / Bash', 'sh', 'bash', 'zsh'],
+      ['yaml', 'YAML', 'yaml', 'yml'],
+      ['toml', 'TOML', 'toml'],
+      ['markdown', 'Markdown', 'md', 'markdown'],
+      ['html', 'HTML', 'html', 'htm', 'xhtml'],
+      ['css', 'CSS', 'css'],
+      ['sql', 'SQL', 'sql'],
+      ['c', 'C', 'c', 'h'],
+      ['cpp', 'C++', 'cc', 'cpp', 'cxx', 'hh', 'hpp', 'hxx'],
+      ['csharp', 'C#', 'cs'],
+      ['java', 'Java', 'java'],
+      ['go', 'Go', 'go'],
+      ['rust', 'Rust', 'rs'],
+      ['php', 'PHP', 'php'],
+      ['ruby', 'Ruby', 'rb', 'rake', 'gemspec'],
+      ['kotlin', 'Kotlin', 'kt', 'kts'],
+      ['swift', 'Swift', 'swift'],
+      ['xml', 'XML', 'xml', 'xsd', 'xsl', 'xslt', 'plist', 'svg'],
+      ['ini', 'INI / Properties', 'ini', 'conf', 'cfg', 'properties'],
+      ['diff', 'Diff', 'diff', 'patch'],
+      ['cmake', 'CMake', 'cmake'],
+      ['proto', 'Protocol Buffers', 'proto'],
+      ['powershell', 'PowerShell', 'ps1', 'psm1', 'psd1'],
+      ['latex', 'LaTeX', 'tex', 'sty', 'cls'],
+      ['r', 'R', 'r'],
+      ['julia', 'Julia', 'jl'],
+      ['dart', 'Dart', 'dart'],
+      ['scala', 'Scala', 'scala'],
+      ['clojure', 'Clojure', 'clj', 'cljs', 'edn'],
+      ['erlang', 'Erlang', 'erl', 'hrl'],
+      ['haskell', 'Haskell', 'hs'],
+      ['fsharp', 'F#', 'fs', 'fsi', 'fsx'],
+      ['vb', 'Visual Basic', 'vb'],
+      ['perl', 'Perl', 'pl', 'pm'],
+      ['verilog', 'Verilog', 'v'],
+      ['system-verilog', 'SystemVerilog', 'sv', 'svh'],
+      ['vue', 'Vue', 'vue'],
+      ['groovy', 'Groovy', 'gradle', 'groovy'],
+      ['scss', 'SCSS', 'scss'],
+      ['less', 'Less', 'less'],
+    ].map(([id, label, ...extensions]) => ({ id, label, extensions }))
 
-    const LANGUAGE_LABELS = new Map(LANGUAGES.map(language => [language.id, language.label]))
+    const byId = new Map(LANGUAGES.map(language => [language.id, language]))
+    const byExtension = new Map(LANGUAGES.flatMap(language =>
+      language.extensions.map(extension => [extension, language])))
 
     /**
      * Suffixes that a richer built-in preview owns (markdown, html, excel).
      * Broad mode leaves them alone so switching it on never turns rendered
      * documents into raw code.
      */
-    const RICH_PREVIEW_SUFFIXES = new Set(['md', 'markdown', 'mdx', 'html', 'htm', 'csv', 'tsv'])
+    const RICH_PREVIEW_SUFFIXES = new Set(['md', 'markdown', 'mdx', 'html', 'htm', 'svg', 'csv', 'tsv'])
 
     /** Styles, scoped to this plugin's classes; only theme tokens are used. */
     const STYLES = `
-.dshPickLanguage_renderer{display:flex;flex:1 1 auto;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;white-space:normal}
-.dshPickLanguage_renderer .dshPickLanguage_code{--dsl-code-block-border-radius:0px;--dsl-code-block-line-white-space:pre;--dsl-code-block-background:transparent;display:flex;flex:1 1 auto;flex-direction:column;height:100%;min-height:0;position:static;margin:0;min-width:0}
-.dshPickLanguage_renderer .dshPickLanguage_code > [data-code-block-content]{position:relative;display:block;flex:1 1 auto;min-width:0;min-height:0;overflow:auto}
-.dshPickLanguage_renderer .dshPickLanguage_code > [data-code-block-content]::-webkit-scrollbar-track{margin:2px}
-.dshPickLanguage_renderer .dshPickLanguage_code pre{box-sizing:border-box;padding:16px;min-width:100%;overflow:visible;white-space:pre;word-break:normal;overflow-wrap:normal}
-.dshPickLanguage_renderer[data-wrap='true'] .dshPickLanguage_code{--dsl-code-block-line-white-space:pre-wrap}
-.dshPickLanguage_renderer[data-wrap='true'] .dshPickLanguage_code pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.dshPickLanguage_renderer[data-wrap='true'] .dshPickLanguage_code .line{white-space:pre-wrap;overflow-wrap:anywhere}
-.dshPickLanguage_plainCode{box-sizing:border-box;flex:1 1 auto;min-width:0;min-height:0;margin:0;padding:16px;overflow:auto;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xs-13);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
-.dshPickLanguage_tool{display:inline-flex;flex:0 1 auto;align-items:center;justify-content:center;gap:2px;height:28px;min-width:0;max-width:160px;padding:0 6px;overflow:hidden;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1;white-space:nowrap;background:transparent;border:none;border-radius:var(--dsw-radius-sm);cursor:pointer}
-@media (hover:hover){.dshPickLanguage_tool:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}}
-.dshPickLanguage_tool:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
-.dshPickLanguage_label{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.dshPickLanguage_chevron{flex:none;width:12px;height:12px;opacity:.8}
-.dshPickLanguage_select{height:26px;max-width:180px;padding:0 4px;color:var(--dsw-alias-label-secondary);font-size:12px;background:transparent;border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm)}
+.dshPickLanguage_select{height:28px;min-width:0;max-width:150px;padding:0 4px;cursor:pointer;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;text-overflow:ellipsis;background:transparent;border:1px solid var(--dsw-alias-border-l1);border-radius:6px}
+.dshPickLanguage_select option{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}
+.dshPickLanguage_select:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
 `
 
     // ---------------------------------------------------------------- config
@@ -230,16 +178,15 @@ window.__ModuleLoader__.load({
      * @param config - effective config.
      * @returns suffixes, longest first so a compound match wins.
      */
-    function claimSuffixes(config) {
-      const suffixes = config.extensions.slice()
+    function claimSuffixes(config, previews) {
+      const suffixes = new Set(config.extensions)
       if (config.allCodeFiles) {
-        for (const value of CODE_HIGHLIGHT_EXTENSIONS) {
-          const suffix = normalizeSuffix(value)
-          if (suffix === undefined || RICH_PREVIEW_SUFFIXES.has(suffix)) continue
-          if (!suffixes.includes(suffix)) suffixes.push(suffix)
+        const code = previews.getSnapshot().find(entry => entry.id === '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/code')
+        for (const suffix of code?.extensions ?? byExtension.keys()) {
+          if (!RICH_PREVIEW_SUFFIXES.has(suffix)) suffixes.add(suffix)
         }
       }
-      return suffixes.sort((left, right) => right.length - left.length)
+      return [...suffixes].sort((left, right) => right.length - left.length)
     }
 
     // ---------------------------------------------------------------- addresses
@@ -305,25 +252,10 @@ window.__ModuleLoader__.load({
     // ---------------------------------------------------------------- choices
 
     /** Resolved language for one file: the choice, the configured default, or the name-derived one. */
-    function resolveLanguage(language, path, suffix) {
-      if (language !== undefined && language !== '') return language
-      const configured = DEFAULTS.languages[suffix]
-      if (configured !== undefined) return configured
-      if (typeof languageForPath === 'function' && typeof path === 'string') {
-        const derived = languageForPath(path)
-        if (typeof derived === 'string' && derived !== '') return derived
-      }
-      return undefined
-    }
-
-    /**
-     * Localized label for a language id.
-     * @param id - grammar id.
-     * @returns the label, or the id itself when unknown.
-     */
-    function languageLabel(id) {
-      if (id === undefined || id === '') return ''
-      return LANGUAGE_LABELS.get(id) ?? id
+    function resolveLanguage(choice, path, suffix) {
+      const id = choice ?? DEFAULTS.languages[suffix]
+      if (id !== undefined) return byId.get(id)
+      return byExtension.get(fileNameOf(path).split('.').pop())
     }
 
     // ---------------------------------------------------------------- store
@@ -445,140 +377,69 @@ window.__ModuleLoader__.load({
      * @returns the component.
      */
     function makePicker(suffixes) {
-      return function PickLanguageControl(props) {
-        const { t, useTabInfo } = props
+      return function PickLanguageControl({ t, useTabInfo }) {
         const translate = makeTranslate(t)
-        const [open, setOpen] = React.useState(false)
         const { tab } = useTabInfo()
         const path = filePathOf(tab.contentId)
         const suffix = suffixKeyOf(path, suffixes)
         const choice = useChoice(suffix)
-        const language = resolveLanguage(choice, path, suffix)
-        const label = language === undefined
-          ? translate('auto')
-          : language === 'text' ? translate('plain') : languageLabel(language)
-
-        /**
-         * @param selected - menu item id: a language, `auto`, or `plain`.
-         */
-        const select = (selected) => {
-          if (selected === 'auto') store.clear(suffix)
-          else store.set(suffix, selected)
-          setOpen(false)
-        }
-
-        const items = [
-          { id: 'auto', label: translate('auto') },
-          { id: 'text', label: translate('plain') },
-          ...LANGUAGES.filter(entry => entry.id !== 'text').map(entry => ({ id: entry.id, label: entry.label })),
-        ]
-
-        const button = React.createElement(
-          'button',
-          {
-            type: 'button',
-            className: 'dshPickLanguage_tool',
-            title: `${translate('pickerLabel')}: ${label} · ${translate('memory')}`,
-            'aria-label': `${translate('pickerLabel')}: ${label}`,
-            'aria-haspopup': 'menu',
-            'aria-expanded': open,
-            'data-pick-language-control': '',
-            onClick: () => setOpen(value => !value),
-          },
-          React.createElement('span', { className: 'dshPickLanguage_label' }, label),
-          React.createElement(
-            'svg',
-            { className: 'dshPickLanguage_chevron', viewBox: '0 0 16 16', 'aria-hidden': 'true' },
-            React.createElement('path', {
-              d: 'M4.5 6.5 8 10l3.5-3.5',
-              fill: 'none',
-              stroke: 'currentColor',
-              strokeWidth: '1.4',
-              strokeLinecap: 'round',
-              strokeLinejoin: 'round',
-            }),
-          ),
-        )
-
-        if (typeof Menu === 'function') {
-          return React.createElement(
-            React.Fragment,
-            null,
-            React.createElement(Menu, {
-              open,
-              anchor: button,
-              items,
-              selectedId: choice === undefined ? 'auto' : choice,
-              onSelect: select,
-              onClose: () => setOpen(false),
-              align: 'end',
-              portal: true,
-              dense: true,
-            }),
-          )
-        }
-
-        // A missing Menu export would otherwise leave the control dead; a native
-        // select keeps the language choosable.
+        const automatic = resolveLanguage(undefined, path, suffix)
+        const label = resolveLanguage(choice, path, suffix)?.label ?? translate('plain')
+        const autoLabel = `${automatic?.label ?? translate('plain')} · ${translate('auto')}`
         return React.createElement(
           'select',
           {
             className: 'dshPickLanguage_select',
-            title: translate('pickerLabel'),
-            'aria-label': translate('pickerLabel'),
+            title: `${translate('pickerLabel')}: ${label} · ${translate('memory')}`,
+            'aria-label': `${translate('pickerLabel')}: ${label}`,
+            'aria-description': translate('memory'),
             'data-pick-language-control': '',
-            value: items.some(item => item.id === choice) ? choice : 'auto',
-            onChange: event => select(event.target.value),
+            value: choice === undefined ? 'auto' : byId.has(choice) ? choice : 'text',
+            onChange(event) {
+              const value = event.target.value
+              if (value === 'auto') store.clear(suffix)
+              else store.set(suffix, value)
+            },
           },
-          items.map(item => React.createElement('option', { key: item.id, value: item.id }, item.label)),
+          React.createElement('option', { value: 'auto' }, autoLabel),
+          React.createElement('option', { value: 'text' }, translate('plain')),
+          LANGUAGES.map(({ id, label }) => React.createElement('option', { key: id, value: id }, label)),
         )
       }
     }
 
     // ---------------------------------------------------------------- body
 
-    /**
-     * Build the document body that renders the file with the resolved language.
-     * @param suffixes - claimed suffixes, longest first.
-     * @returns the component.
-     */
+    function PlainText({ content, wrap }) {
+      return React.createElement('pre', {
+        'data-pick-language-preview': '',
+        style: { margin: 0, padding: 8, font: 'inherit', whiteSpace: wrap ? 'pre-wrap' : 'pre' },
+      }, content.pages.map(page => page.lines === 0 ? null : page.text.split('\n').map((line, index) => {
+        const number = page.offset + index
+        return React.createElement('span', { key: number, 'data-textpreview-line': number }, line, '\n')
+      })))
+    }
+
     function makeBody(suffixes) {
-      return function PickLanguageBody(props) {
-        const { content, resourceAddress, wrap, scrollportRef, t } = props
-        const translate = makeTranslate(t)
+      return function PickLanguageBody({ content, resourceAddress, wrap, scrollportRef, renderFactorySlot }) {
         const path = filePathOf(resourceAddress)
         const suffix = suffixKeyOf(path, suffixes)
-        const choice = useChoice(suffix)
-        const language = resolveLanguage(choice, path, suffix)
-        if (content === undefined || content === null || content.kind !== 'text') return null
-        const block = typeof CodeBlock === 'function'
-          ? React.createElement(CodeBlock, {
-              className: 'dshPickLanguage_code',
-              contentRef: scrollportRef,
-              code: content.text,
-              lang: language,
-              streaming: content.eof !== true,
-              wrap: wrap === true,
-              lineNumbers: true,
-              copyLabel: translate('copy'),
-              copiedLabel: translate('copied'),
-              toolbarLabels: {
-                codeLabel: translate('codeLabel'),
-                wrapLabel: translate('wrap'),
-                unwrapLabel: translate('nowrap'),
-              },
-            })
-          : React.createElement('pre', { className: 'dshPickLanguage_plainCode' }, content.text)
-        return React.createElement(
-          'div',
-          {
-            className: 'dshPickLanguage_renderer',
-            'data-pick-language-preview': '',
-            'data-code-preview': '',
-            'data-wrap': wrap === true,
+        const language = resolveLanguage(useChoice(suffix), path, suffix)
+        const [failedAddress, setFailedAddress] = React.useState(null)
+        if (content?.kind !== 'text') return null
+        const fallback = React.createElement(PlainText, { content, wrap })
+        if (failedAddress === resourceAddress || !renderFactorySlot) return fallback
+        return renderFactorySlot('code.viewer', {
+          code: content.text,
+          path: language ? `preview.${language.extensions[0]}` : undefined,
+          wrap,
+          partial: !content.eof,
+          scrollportRef,
+          onLoadFailure() {
+            scrollportRef(null)
+            setFailedAddress(resourceAddress)
           },
-          block,
-        )
+        }, { fallback })
       }
     }
 
@@ -604,7 +465,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale', 'documentPreviews'],
       apply(ctx) {
         const config = normalizeConfig(readHostConfig())
-        const suffixes = claimSuffixes(config)
+        const suffixes = claimSuffixes(config, ctx.documentPreviews)
         // `resolveLanguage` reads the configured defaults from module scope.
         DEFAULTS = config
         registerStyles(ctx)
