@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "代码阅读增强",
-    "description": "在右侧文档预览中阅读代码时，可从工具栏切换语法高亮。默认将 .lua.txt 识别为 Lua，并按文件后缀记住你的选择。"
+    "description": "在设置中选择默认 IDE，右键点击对话中的文件引用即可在 VS Code 或 Cursor 中跳到对应行。右侧预览支持切换语法高亮，默认按 Lua 显示 .lua.txt。"
   }
 }

@@ -13,6 +13,8 @@
  */
 
 /** Suffixes whose preview this plugin claims unless the config says otherwise. */
+import { createIdeRoute } from './ide.js'
+
 const DEFAULT_EXTENSIONS = ['lua.txt']
 
 /** Default highlight language per suffix, keyed by the normalized suffix. */
@@ -72,5 +74,9 @@ export function apply(ctx, config) {
   const value = normalizeConfig(config)
   ctx.on('webserver/index-inject', (table) => {
     table.push({ kind: 'global', name: CONFIG_GLOBAL, value })
+  })
+  ctx.inject(['webServer', 'workspaceFiles', 'desktopFiles'], scope => {
+    if (!scope.desktopFiles.canOpen()) return
+    scope.effect(() => scope.webServer.register(createIdeRoute(scope)))
   })
 }

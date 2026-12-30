@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Code Reader Plus",
-    "description": "Switch syntax highlighting as you read code in the document preview. The plugin highlights .lua.txt files as Lua by default and remembers your choice by file extension in this browser."
+    "description": "Choose your default IDE in Settings, then right-click a file link in chat to jump to the cited line in VS Code or Cursor. Switch syntax highlighting in the preview, with Lua enabled for .lua.txt by default."
   }
 }

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Read code in DeepSeek Harness with customizable syntax highlighting and support for compound file extensions such as .lua.txt.",
+  "description": "Open chat file references at the cited line in VS Code or Cursor and customize syntax highlighting in DeepSeek Harness.",
   "author": "Scofield-Logique",
   "license": "MIT",
   "repository": {
@@ -36,6 +36,7 @@
   },
   "files": [
     "index.js",
+    "ide.js",
     "client.js",
     "cordis.patch.yml",
     "icon.svg",
@@ -56,6 +57,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
       ]
     }
