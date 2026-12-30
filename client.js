@@ -34,6 +34,22 @@ window.__ModuleLoader__.load({
     const DICTS = {
       zh: {
         viewerTitle: '代码阅读增强',
+        ideLabel: '默认 IDE',
+        ideHint: '右键点击对话中的文件引用，在所选 IDE 中打开。更改立即生效。',
+        ideAuto: '自动（{editor}）',
+        ideLoading: '正在检测本机编辑器…',
+        ideNone: '未检测到可用的 VS Code 或 Cursor。请确认当前 DSH 环境支持打开本机应用，且编辑器已安装在常用目录。',
+        ideError: '无法获取编辑器列表。',
+        ideMissing: '未检测到 {editor}。请改选其他编辑器或选择“自动”。',
+        ideUnavailable: '未检测到 {editor}。请在「代码阅读增强」的设置页重新检测或更换默认 IDE。',
+        ideTemporary: '无法保存偏好，本次选择仅在当前页面有效。',
+        ideRescan: '重新检测',
+        openEditor: '在 {editor} 中打开',
+        ideLine: ' · 第 {n} 行',
+        fileMissing: '文件不存在或已无法访问，请检查引用路径。',
+        localOnly: '只能在 IDE 中打开当前会话本地工作区内的文件。',
+        retryOpen: '未能连接代码阅读增强，请刷新页面后重试。',
+        openFailed: '无法在 {editor} 中打开文件，请检查编辑器或换用其他 IDE。',
         pickerLabel: '选择语法高亮语言',
         memory: '按后缀记忆',
         auto: '自动（按文件后缀）',
@@ -41,6 +57,22 @@ window.__ModuleLoader__.load({
       },
       en: {
         viewerTitle: 'Code Reader Plus',
+        ideLabel: 'Default IDE',
+        ideHint: 'Right-click a file link in chat to open it in this IDE. Changes take effect immediately.',
+        ideAuto: 'Automatic ({editor})',
+        ideLoading: 'Checking for installed editors…',
+        ideNone: 'No available installation of VS Code or Cursor was found. Check that this DSH environment supports opening local apps and that the editor is installed in a standard location.',
+        ideError: 'Could not load the list of editors.',
+        ideMissing: '{editor} is unavailable. Choose another editor or select Automatic.',
+        ideUnavailable: '{editor} is unavailable. Check again or choose another default IDE in Code Reader Plus settings.',
+        ideTemporary: 'Could not save this choice. It applies only to this page.',
+        ideRescan: 'Check again',
+        openEditor: 'Open in {editor}',
+        ideLine: ' · Line {n}',
+        fileMissing: 'File not found or inaccessible. Check the reference path.',
+        localOnly: 'Only files in the local session workspace can open in an IDE.',
+        retryOpen: 'Could not reach Code Reader Plus. Refresh the page and try again.',
+        openFailed: 'Could not open the file in {editor}. Check the installation or choose another IDE.',
         pickerLabel: 'Highlight language',
         memory: 'remembered per suffix',
         auto: 'Auto (by file suffix)',
@@ -115,6 +147,11 @@ window.__ModuleLoader__.load({
 .dshPickLanguage_select{height:28px;min-width:0;max-width:150px;padding:0 4px;cursor:pointer;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;text-overflow:ellipsis;background:transparent;border:1px solid var(--dsw-alias-border-l1);border-radius:6px}
 .dshPickLanguage_select option{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}
 .dshPickLanguage_select:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
+.dshCodeReader_ide{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;padding:16px;border:0.5px solid var(--dsw-alias-settings-card-stroke);border-radius:var(--dsw-radius-xl);background:var(--dsw-alias-settings-card-fill);color:var(--dsw-alias-label-primary)}
+.dshCodeReader_description{display:flex;flex-direction:column;gap:4px;flex:1 1 240px;min-width:0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
+.dshCodeReader_description strong{color:var(--dsw-alias-label-primary);font-size:14px;font-weight:500}
+.dshCodeReader_ide :is(select,button){height:34px;max-width:100%;padding:0 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1)}
+.dshCodeReader_ide select{width:180px}
 `
 
     // ---------------------------------------------------------------- config
@@ -449,6 +486,146 @@ window.__ModuleLoader__.load({
      * Register the stylesheet once for the lifetime of the plugin.
      * @param ctx - plugin context.
      */
+    const IDE_KEY = 'dsh-code-reader-plus/ide'
+    const IDE_NAMES = new Map([['vscode', 'VS Code'], ['cursor', 'Cursor']])
+
+    const IDE_ICON = { key: 'code-reader-plus.ide' }
+    const IDE_ROUTE = 'code-reader-plus/open'
+
+    function IdeIcon() {
+      return React.createElement('svg', {
+        viewBox: '0 0 24 24', width: '1em', height: '1em', 'aria-hidden': true,
+        fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round',
+      }, React.createElement('path', { d: 'M7 6 2 12l5 6m10-12 5 6-5 6M14 4l-4 16' }))
+    }
+
+    async function loadEditors(signal) {
+      try {
+        const response = await window.fetch(IDE_ROUTE, { method: 'GET', signal, headers: { accept: 'application/json' } })
+        if (response.status === 403 || response.status === 404) return []
+        if (!response.ok) return null
+        const { editors } = await response.json()
+        return Array.isArray(editors) ? editors.filter(id => IDE_NAMES.has(id)) : null
+      } catch { return null }
+    }
+
+    function registerIde(ctx, t) {
+      const lifetime = new AbortController()
+      ctx.effect(() => () => lifetime.abort())
+      let state = { preferred: '', editors: undefined, temporary: false }
+      try {
+        const saved = window.localStorage.getItem(IDE_KEY)
+        if (IDE_NAMES.has(saved)) state.preferred = saved
+      } catch {}
+      const listeners = new Set()
+      function subscribe(listener) {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      }
+      function update(patch) {
+        state = { ...state, ...patch }
+        for (const listener of listeners) listener()
+      }
+      function choose(editor) {
+        if (editor && !state.editors?.includes(editor)) return
+        let temporary = false
+        try {
+          if (editor) window.localStorage.setItem(IDE_KEY, editor)
+          else window.localStorage.removeItem(IDE_KEY)
+        } catch { temporary = true }
+        update({ preferred: editor, temporary })
+      }
+
+      async function requestEditors() {
+        const editors = await loadEditors(AbortSignal.any([lifetime.signal, AbortSignal.timeout(750)]))
+        if (!lifetime.signal.aborted) update({ editors })
+        return editors
+      }
+      let ready = requestEditors()
+      function retry() {
+        update({ editors: undefined })
+        ready = requestEditors()
+      }
+      async function getEditor() {
+        const editors = await (ready ??= requestEditors())
+        if (!editors?.length) {
+          ready = undefined
+          return undefined
+        }
+        return state.preferred ? editors.find(id => id === state.preferred) : editors[0]
+      }
+
+      function IdeSettings({ t, view }) {
+        const tr = makeTranslate(t)
+        const { editors, preferred, temporary } = React.useSyncExternalStore(subscribe, () => state)
+        if (view === 'summary') return tr('ideHint')
+        const h = React.createElement
+        const available = !!editors?.length
+        const missing = preferred && available && !editors.includes(preferred)
+        const hint = editors === undefined ? tr('ideLoading') : editors === null ? tr('ideError')
+          : !available ? tr('ideNone') : missing ? tr('ideMissing').replace('{editor}', IDE_NAMES.get(preferred)) : tr('ideHint')
+        return h('div', { className: 'dshCodeReader_ide' },
+          h('div', { className: 'dshCodeReader_description' },
+            h('strong', null, tr('ideLabel')),
+            h('span', { role: 'status' }, hint),
+            temporary && h('span', { role: 'alert' }, tr('ideTemporary')),
+          ),
+          available && h('select', {
+            className: 'dshPickLanguage_select', 'aria-label': tr('ideLabel'), 'aria-description': hint,
+            value: preferred, onChange: event => choose(event.target.value),
+          },
+            missing && h('option', { value: preferred, disabled: true }, IDE_NAMES.get(preferred)),
+            h('option', { value: '' }, tr('ideAuto').replace('{editor}', IDE_NAMES.get(editors[0]))),
+            editors.map(id => h('option', { key: id, value: id }, IDE_NAMES.get(id))),
+          ),
+          h('button', { type: 'button', onClick: retry, disabled: editors === undefined }, tr('ideRescan')),
+        )
+      }
+      ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register(
+        { name: 'plugins.bundle.config', key: 'dsh-pick-language', locale: NS }, IdeSettings,
+      ))
+      ctx.inject(['contextMenus'], scope => registerIdeMenu(scope, t, lifetime.signal, getEditor))
+    }
+
+    function registerIdeMenu(ctx, t, lifetime, getEditor) {
+      ctx.slots.inject('contextMenu.icon', () => ctx.slots.register(
+        { name: 'contextMenu.icon', key: IDE_ICON.key }, IdeIcon,
+      ))
+      ctx.effect(() => ctx.contextMenus.register({
+        id: 'code-reader-plus.ide', target: 'file', order: 110,
+        async resolve({ sessionId, hostId, path, line }, signal) {
+          if (hostId !== undefined || !sessionId || typeof path !== 'string'
+            || !/^(?:[a-z]:[\\/]|\/(?![\\/]))/iu.test(path)) return []
+          const editor = await getEditor()
+          if (!editor || signal.aborted) return []
+          const hasLine = Number.isSafeInteger(line) && line > 0
+          const suffix = hasLine ? t('ideLine').replace('{n}', String(line)) : ''
+          const name = IDE_NAMES.get(editor)
+          return [{
+            id: editor, icon: IDE_ICON, label: t('openEditor').replace('{editor}', name) + suffix,
+            async run() {
+              let response
+              try {
+                response = await window.fetch(IDE_ROUTE, {
+                  signal: AbortSignal.any([lifetime, AbortSignal.timeout(8000)]),
+                  method: 'POST', headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({ sessionId, path, editor, ...(hasLine ? { line } : {}) }),
+                })
+              } catch {}
+              if (response?.status !== 204) {
+                const error = await response?.json().catch(() => null)
+                const key = error?.code === 'file-unavailable' ? 'fileMissing'
+                  : error?.code === 'editor-unavailable' ? 'ideUnavailable'
+                  : error?.code === 'outside-workspace' ? 'localOnly'
+                    : error?.code === 'launch-failed' ? 'openFailed' : 'retryOpen'
+                ctx.contextMenus.notify(t(key).replace('{editor}', name), false)
+              }
+            },
+          }]
+        },
+      }))
+    }
+
     function registerStyles(ctx) {
       ctx.effect(() => {
         const element = document.createElement('style')
@@ -471,6 +648,7 @@ window.__ModuleLoader__.load({
         registerStyles(ctx)
         ctx.effect(() => ctx.locale.register(NS, { zh: DICTS.zh, en: DICTS.en }))
         const t = ctx.locale.bind(NS)
+        registerIde(ctx, makeTranslate(t))
         ctx.effect(() => ctx.documentPreviews.register({
           id: PREVIEW_ID,
           extensions: suffixes,
